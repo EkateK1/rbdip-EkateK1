@@ -15,19 +15,27 @@ public class Customer {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "full_name", nullable = false)
-    private String fullName;
+    private static final int ADDRESS_LENGTH = 500;
+    private static final int PHONE_LENGTH = 50;
 
-    @Column(length = 500)
+    @Column(name = "first_name", nullable = false)
+    private String firstName;
+
+    @Column(name = "last_name", nullable = false)
+    private String lastName;
+
+    @Column(length = ADDRESS_LENGTH)
     private String address;
-    @Column(length = 50)
+    @Column(length = PHONE_LENGTH)
     private String phone;
 
     protected Customer() {
     }
 
     public Customer(String fullName, String address, String phone) {
-        this.fullName = fullName;
+        CustomerName name = CustomerName.parse(fullName);
+        this.firstName = name.firstName();
+        this.lastName = name.lastName();
         this.address = address;
         this.phone = phone;
     }
@@ -36,8 +44,16 @@ public class Customer {
         return id;
     }
 
+    public String getFirstName() {
+        return firstName;
+    }
+
+    public String getLastName() {
+        return lastName;
+    }
+
     public String getFullName() {
-        return fullName;
+        return new CustomerName(firstName, lastName).fullName();
     }
 
     public String getAddress() {

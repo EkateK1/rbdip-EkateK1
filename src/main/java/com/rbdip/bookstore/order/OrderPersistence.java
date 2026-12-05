@@ -20,10 +20,11 @@ public class OrderPersistence {
     }
 
     public Order save(CreateOrderRequest request, List<ValidatedOrderItem> items) {
-        Customer customer = customerRepository.findByFullNameAndAddressAndPhone(
-                request.customerFullName(), request.customerAddress(), request.customerPhone())
-                .orElseGet(() -> customerRepository.save(new Customer(
-                        request.customerFullName(), request.customerAddress(), request.customerPhone())));
+        Customer candidate = new Customer(
+                request.customerFullName(), request.customerAddress(), request.customerPhone());
+        Customer customer = customerRepository.findByFirstNameAndLastNameAndAddressAndPhone(
+                candidate.getFirstName(), candidate.getLastName(), candidate.getAddress(), candidate.getPhone())
+                .orElseGet(() -> customerRepository.save(candidate));
         Order order = orderRepository.save(new Order(customer, "new"));
         for (ValidatedOrderItem item : items) {
             orderItemRepository.save(new OrderItem(order.getId(), item.product(), item.quantity()));

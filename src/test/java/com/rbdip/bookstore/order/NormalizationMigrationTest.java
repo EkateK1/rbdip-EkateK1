@@ -28,7 +28,7 @@ class NormalizationMigrationTest {
         Flyway.configure().dataSource(dataSource).target("1").load().migrate();
         seedLegacyOrders(jdbc);
 
-        Flyway.configure().dataSource(dataSource).load().migrate();
+        Flyway.configure().dataSource(dataSource).target("2").load().migrate();
 
         assertCustomerLinks(jdbc);
         assertProductLinks(jdbc);
@@ -40,7 +40,7 @@ class NormalizationMigrationTest {
                 .containsExactly("new", "paid", "new", "new");
         assertThat(jdbc.queryForObject("SELECT created_at::date::text FROM orders WHERE id = 1", String.class))
                 .isEqualTo("2020-01-02");
-        assertThat(Flyway.configure().dataSource(dataSource).load().migrate().migrationsExecuted).isZero();
+        assertThat(Flyway.configure().dataSource(dataSource).target("2").load().migrate().migrationsExecuted).isZero();
     }
 
     private void seedLegacyOrders(JdbcTemplate jdbc) {
