@@ -27,7 +27,7 @@ public class OrderPersistence {
                 .orElseGet(() -> customerRepository.save(candidate));
         Order order = orderRepository.save(new Order(customer, "new"));
         for (ValidatedOrderItem item : items) {
-            orderItemRepository.save(new OrderItem(order.getId(), item.product(), item.quantity()));
+            orderItemRepository.save(new OrderItem(order, item.product(), item.quantity()));
         }
         return order;
     }
