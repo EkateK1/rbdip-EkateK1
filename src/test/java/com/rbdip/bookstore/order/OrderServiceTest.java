@@ -9,6 +9,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.rbdip.bookstore.customer.Customer;
+import com.rbdip.bookstore.customer.CustomerRepository;
 import com.rbdip.bookstore.product.Product;
 import com.rbdip.bookstore.product.ProductRepository;
 import java.math.BigDecimal;
@@ -26,15 +28,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class OrderServiceTest {
 
+    private final CustomerRepository customers = mock(CustomerRepository.class);
     private final ProductRepository products = mock(ProductRepository.class);
     private final OrderRepository orders = mock(OrderRepository.class);
     private final OrderItemRepository orderItems = mock(OrderItemRepository.class);
     private final OrderEmailSender email = mock(OrderEmailSender.class);
     private final OrderService service = new OrderService(new OrderValidator(products), new PricingCalculator(),
-            new OrderPersistence(orders, orderItems), email);
+            new OrderPersistence(customers, orders, orderItems), email);
 
     @Test
-    void persistsProductSnapshotsAndNotifiesAfterSaving() {
+    void persistsProductReferencesAndNotifiesAfterSaving() {
+        when(customers.save(any(Customer.class))).thenAnswer(invocation -> invocation.getArgument(0));
         Product product = new Product("Book", new BigDecimal("100"), "Description");
         when(products.findById(1L)).thenReturn(Optional.of(product));
         Order saved = mock(Order.class);
@@ -67,7 +71,7 @@ class OrderServiceTest {
     @MethodSource("invalidRequests")
     void rejectsInvalidRequestsBeforeLookingUpProducts(CreateOrderRequest request, String error) {
         assertThatIllegalArgumentException().isThrownBy(() -> service.createOrder(request)).withMessage(error);
-        verifyNoInteractions(products, orders, orderItems, email);
+        verifyNoInteractions(products, customers, orders, orderItems, email);
     }
 
     static Object[][] invalidRequests() {
@@ -90,7 +94,7 @@ class OrderServiceTest {
 
         assertThatIllegalArgumentException().isThrownBy(() -> service.createOrder(request))
                 .withMessage("product 1 not found");
-        verifyNoInteractions(orders, orderItems, email);
+        verifyNoInteractions(customers, orders, orderItems, email);
     }
 
     @ParameterizedTest
@@ -100,7 +104,7 @@ class OrderServiceTest {
 
         assertThatIllegalArgumentException().isThrownBy(() -> service.createOrder(requestWithQuantity(quantity)))
                 .withMessage("quantity must be positive");
-        verifyNoInteractions(orders, orderItems, email);
+        verifyNoInteractions(customers, orders, orderItems, email);
     }
 
     private CreateOrderRequest requestWithQuantity(int quantity) {

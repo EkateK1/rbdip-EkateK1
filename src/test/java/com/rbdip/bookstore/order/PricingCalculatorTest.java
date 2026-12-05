@@ -1,6 +1,7 @@
 package com.rbdip.bookstore.order;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -14,6 +15,10 @@ class PricingCalculatorTest {
 
     @ParameterizedTest
     @CsvSource({
+        "10, 0, regular, unknown, 0.00",
+        "10, -1, regular, unknown, 0.00",
+        "-10, -2, regular, unknown, 20.00",
+        "100, 1, regular, save10, 100.00",
         "10, 10, regular, unknown, 100.00",
         "10, 11, regular, unknown, 104.50",
         "100, 1, vip, unknown, 90.00",
@@ -73,4 +78,20 @@ class PricingCalculatorTest {
     void returnsZeroForAnEmptyOrder() {
         assertThat(calculator.calculateOrderTotal(List.of(), null, null)).isEqualTo(new BigDecimal("0.00"));
     }
+    @Test
+    void subtractsNegativeLinesBeforeClampingTheOrderTotal() {
+        List<PricingCalculator.LineItem> items = List.of(
+                new PricingCalculator.LineItem(new BigDecimal("100"), 1),
+                new PricingCalculator.LineItem(new BigDecimal("20"), -2));
+
+        assertThat(calculator.calculateOrderTotal(items, "regular", null)).isEqualTo(new BigDecimal("60.00"));
+    }
+
+    @Test
+    void rejectsMissingItemsAndPrices() {
+        assertThatNullPointerException().isThrownBy(() -> calculator.calculateOrderTotal(null, null, null));
+        assertThatNullPointerException().isThrownBy(() -> calculator.calculateOrderTotal(
+                List.of(new PricingCalculator.LineItem(null, 1)), null, null));
+    }
+
 }
